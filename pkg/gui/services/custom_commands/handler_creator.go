@@ -7,12 +7,14 @@ import (
 	"text/template"
 
 	"github.com/jesseduffield/gocui"
+	"github.com/jesseduffield/lazygit/pkg/commands/oscommands"
 	"github.com/jesseduffield/lazygit/pkg/config"
 	"github.com/jesseduffield/lazygit/pkg/gui/controllers/helpers"
 	"github.com/jesseduffield/lazygit/pkg/gui/keybindings"
 	"github.com/jesseduffield/lazygit/pkg/gui/style"
 	"github.com/jesseduffield/lazygit/pkg/gui/types"
 	"github.com/jesseduffield/lazygit/pkg/utils"
+	"github.com/mgutz/str"
 	"github.com/samber/lo"
 )
 
@@ -131,6 +133,16 @@ func (self *HandlerCreator) inputPrompt(prompt *config.CustomCommandPrompt, wrap
 	})
 
 	return nil
+}
+
+func (self *HandlerCreator) createTerminalCommandObj(commandStr, terminalConfig string) *oscommands.CmdObj {
+	// Replace {{command}} placeholder with the actual command
+	terminalCommand := strings.ReplaceAll(terminalConfig, "{{command}}", commandStr)
+
+	// Split the terminal command into arguments
+	args := str.ToArgv(terminalCommand)
+
+	return self.c.OS().Cmd.New(args)
 }
 
 func (self *HandlerCreator) generateFindSuggestionsFunc(prompt *config.CustomCommandPrompt) (func(string) []*types.Suggestion, error) {
@@ -267,6 +279,11 @@ func (self *HandlerCreator) finalHandler(customCommand config.CustomCommand, ses
 	cmdObj := self.c.OS().Cmd.NewShell(cmdStr, self.c.UserConfig().OS.ShellFunctionsFile)
 
 	if customCommand.Output == "terminal" {
+		terminalConfig := self.c.UserConfig().OS.Terminal
+		if terminalConfig != "" {
+			terminalCmdObj := self.createTerminalCommandObj(cmdStr, terminalConfig)
+			return self.c.RunSubprocessAndRefresh(terminalCmdObj)
+		}
 		return self.c.RunSubprocessAndRefresh(cmdObj)
 	}
 

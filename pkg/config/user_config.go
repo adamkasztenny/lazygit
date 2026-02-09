@@ -644,6 +644,14 @@ type OSConfig struct {
 	// A shell startup file containing shell aliases or shell functions. This will be sourced before running any shell commands, so that shell functions are available in the `:` command prompt or even in custom commands.
 	// See https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md#using-aliases-or-functions-in-shell-commands
 	ShellFunctionsFile string `yaml:"shellFunctionsFile"`
+
+	// Command to use as the default terminal for custom commands when output is set to 'terminal'.
+	// This allows you to specify a different terminal/shell than the system default.
+	// For example, on Windows you could use 'pwsh.exe' for PowerShell 7, or on Linux 'xterm -e'.
+	// Should contain the terminal executable and any arguments before the command, with '{{command}}' as placeholder.
+	// Example: 'pwsh.exe -NoProfile -Command "{{command}}"' or 'xterm -e {{command}}'
+	// If not set, falls back to the system default shell.
+	Terminal string `yaml:"terminal,omitempty"`
 }
 
 type CustomCommandAfterHook struct {
